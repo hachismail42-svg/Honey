@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>متجر العسل</title>
+<style>
+body{font-family:Tahoma,sans-serif;background:#fff8e6;margin:0;padding:12px;color:#3b2a00}
+h1{text-align:center;color:#b36b00}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.card{background:#fff;border-radius:10px;padding:10px;box-shadow:0 1px 4px #0002;text-align:center}
+.photo{height:120px;background:#f3e2b3;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#a07a20}
+.photo img{max-width:100%;max-height:100%;border-radius:8px}
+button{background:#d98a00;color:#fff;border:0;border-radius:8px;padding:8px 12px;margin:3px;cursor:pointer}
+.box{background:#fff;border-radius:10px;padding:12px;margin-top:16px}
+input,select{width:100%;padding:8px;margin:4px 0;box-sizing:border-box}
+</style>
+</head>
+<body>
+<h1>🍯 عسل طبيعي</h1>
+<div class="grid" id="products"></div>
+
+<div class="box">
+<h2>سلتك</h2>
+<div id="cart">السلة فارغة</div>
+<p id="offer"></p>
+<p>التوصيل: <span id="ship">0</span> دج</p>
+<h3>المجموع: <span id="total">0</span> دج</h3>
+</div>
+
+<div class="box">
+<h2>معلومات الطلب</h2>
+<input id="name" placeholder="الاسم">
+<input id="phone" placeholder="رقم الهاتف" type="tel">
+<select id="wilaya"></select>
+<input id="address" placeholder="العنوان">
+<p>الدفع عند الاستلام</p>
+<button onclick="order()" style="width:100%;font-size:18px">اطلب الآن</button>
+</div>
+
+<script>
+const WHATSAPP = "213000000000"; // غيّر هذا برقمك
+const OFFER_PRICE = 2500, OFFER_QTY = 4, OFFER_TOTAL = 9000;
+const products = [
+ {n:"جبلي",p:2500,img:""},{n:"شوك الإبل",p:2500,img:""},{n:"برتقال",p:2500,img:""},
+ {n:"أزهار",p:2500,img:""},{n:"السدر",p:5500,img:""},{n:"تلغودة",p:4500,img:""},
+ {n:"لبينة",p:4500,img:""},{n:"جرجير",p:4500,img:""},{n:"كاليتوس",p:4500,img:""}
+];
+// أسعار التوصيل لكل ولاية: نملؤها لاحقا
+const wilayas = {"الجزائر":0,"وهران":0,"قسنطينة":0,"سطيف":0};
+let cart = [];
+
+const pr = document.getElementById("products");
+products.forEach((x,i)=>{
+ pr.innerHTML += `<div class="card"><div class="photo">${x.img?`<img src="${x.img}">`:"صورة قريبا"}</div>
+ <h3>عسل ${x.n}</h3><p>${x.p} دج / كيلو</p>
+ <button onclick="add(${i},false)">كيلو</button>
+ <button onclick="add(${i},true)">علبتين رطل</button></div>`;
+});
+const w = document.getElementById("wilaya");
+for (const k in wilayas) w.innerHTML += `<option>${k}</option>`;
+w.onchange = render;
+
+function add(i,split){ cart.push({i,split}); render(); }
+function del(k){ cart.splice(k,1); render(); }
+
+function calc(){
+ let sum = cart.reduce((s,c)=>s+products[c.i].p,0);
+ let cheap = cart.filter(c=>products[c.i].p===OFFER_PRICE).length;
+ let disc = Math.floor(cheap/OFFER_QTY)*(OFFER_QTY*OFFER_PRICE-OFFER_TOTAL);
+ return {sum,disc};
+}
+function render(){
+ const c = document.getElementById("cart");
+ c.innerHTML = cart.length ? "" : "السلة فارغة";
+ cart.forEach((x,k)=>{
+  c.innerHTML += `<div>عسل ${products[x.i].n} - ${x.split?"علبتين رطل":"كيلو"} - ${products[x.i].p} دج <button onclick="del(${k})">حذف</button></div>`;
+ });
+ const {sum,disc} = calc();
+ document.getElementById("offer").innerText = disc ? `عرض: تخفيض ${disc} دج` : `عرض: 4 كيلو من أنواع 2500 دج بـ 9000 دج`;
+ const s = wilayas[w.value] || 0;
+ document.getElementById("ship").innerText = s;
+ document.getElementById("total").innerText = sum - disc + s;
+}
+function order(){
+ if(!cart.length) return alert("السلة فارغة");
+ const name = document.getElementById("name").value, phone = document.getElementById("phone").value, addr = document.getElementById("address").value;
+ if(!name||!phone||!addr) return alert("عمّر كل المعلومات");
+ const items = cart.map(x=>`- عسل ${products[x.i].n} (${x.split?"علبتين رطل":"كيلو"})`).join("\n");
+ const msg = `طلب جديد\nالاسم: ${name}\nالهاتف: ${phone}\nالولاية: ${w.value}\nالعنوان: ${addr}\n${items}\nالمجموع: ${document.getElementById("total").innerText} دج\nالدفع عند الاستلام`;
+ window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`);
+}
+render();
+</script>
+</body>
+</html>
